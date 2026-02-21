@@ -95,28 +95,29 @@
   .gradient-col-action { background: var(--gradient-action); }
 }
 
-.bg-dot-pattern {
-  background-image: radial-gradient(circle, hsl(245 72% 59% / 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
 }
-.animate-float { animation: float 6s ease-in-out infinite; }
 
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-.animate-shimmer {
-  background: linear-gradient(90deg, hsl(225 15% 94%) 25%, hsl(225 15% 88%) 50%, hsl(225 15% 94%) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
 
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: hsl(225 15% 85%); border-radius: 100px; }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: hsl(225 15% 75%); }
+@layer utilities {
+  .bg-dot-pattern {
+    background-image: radial-gradient(circle, hsl(245 72% 59% / 0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .animate-float { animation: float 6s ease-in-out infinite; }
+  .animate-shimmer {
+    background: linear-gradient(90deg, hsl(225 15% 94%) 25%, hsl(225 15% 88%) 50%, hsl(225 15% 94%) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: hsl(225 15% 85%); border-radius: 100px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: hsl(225 15% 75%); }
+}
