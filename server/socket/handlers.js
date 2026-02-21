@@ -16,10 +16,11 @@ function createHandlerFactory() {
       io.to(sessionId).emit('participants_updated', getParticipants(sessionId));
     });
 
-    socket.on('card_add', ({ sessionId, column, content, author }) => {
-      if (!['mad', 'sad', 'glad'].includes(column)) return;
+    socket.on('card_add', ({ sessionId, column, content, author, owner }) => {
+      if (!['mad', 'sad', 'glad', 'action'].includes(column)) return;
       if (!content || !author) return;
-      const card = db.createCard({ sessionId, column, author, content });
+      const cardOwner = column === 'action' ? (owner || null) : null;
+      const card = db.createCard({ sessionId, column, author, content, owner: cardOwner });
       io.to(sessionId).emit('card_added', card);
     });
 

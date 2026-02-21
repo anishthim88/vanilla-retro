@@ -66,3 +66,23 @@ test('disconnect removes participant and broadcasts participants_updated', () =>
   socket.trigger('disconnect');
   expect(io.roomEmit).toHaveBeenCalledWith('participants_updated', []);
 });
+
+test('card_add with action column stores owner and broadcasts it', () => {
+  const { id: sessionId } = db.createSession('Test');
+  socket.trigger('join_room', { sessionId, name: 'Alice' });
+  io.to.mockClear();
+  socket.trigger('card_add', { sessionId, column: 'action', content: 'Fix CI', author: 'Alice', owner: 'Bob' });
+  expect(io.roomEmit).toHaveBeenCalledWith(
+    'card_added',
+    expect.objectContaining({ column: 'action', content: 'Fix CI', owner: 'Bob' })
+  );
+  expect(db.getCards(sessionId)[0].owner).toBe('Bob');
+});
+
+test('card_add with non-action column ignores owner', () => {
+  const { id: sessionId } = db.createSession('Test');
+  socket.trigger('join_room', { sessionId, name: 'Alice' });
+  io.to.mockClear();
+  socket.trigger('card_add', { sessionId, column: 'mad', content: 'Ugh', author: 'Alice', owner: 'Bob' });
+  expect(db.getCards(sessionId)[0].owner).toBeNull();
+});
