@@ -4,6 +4,7 @@ import { COLUMN_CONFIG } from '../lib/retro';
 
 export default function Column({ name, cards, currentUser, onAddCard, onDeleteCard }) {
   const config = COLUMN_CONFIG[name];
+  if (!config) return null;
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
   const [owner, setOwner] = useState('');
@@ -72,6 +73,7 @@ export default function Column({ name, cards, currentUser, onAddCard, onDeleteCa
               placeholder="What's on your mind?"
               autoFocus
               rows={3}
+              aria-label="Card content"
               className="w-full resize-none rounded-xl border border-input/70 bg-background/60 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 transition-all"
             />
             {name === 'action' && (
