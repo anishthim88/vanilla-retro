@@ -1,13 +1,11 @@
 export default function Card({ card, isOwn, onDelete }) {
   return (
-    <div style={{ background: '#f9f9f9', border: '1px solid #ddd', borderRadius: '6px', padding: '0.75rem', marginBottom: '0.5rem' }}>
-      <p style={{ margin: '0 0 0.5rem' }}>{card.content}</p>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <small style={{ color: '#888' }}>{card.author}</small>
+    <div className="card">
+      <p className="card-content">{card.content}</p>
+      <div className="card-footer">
+        <span className="card-author">{card.author}</span>
         {isOwn && (
-          <button onClick={onDelete} style={{ fontSize: '0.75rem', color: '#c00', background: 'none', border: 'none', cursor: 'pointer' }}>
-            Delete
-          </button>
+          <button className="btn-danger" onClick={onDelete}>Delete</button>
         )}
       </div>
     </div>

@@ -56,14 +56,16 @@ export default function Board() {
     socket.emit('card_delete', { cardId, sessionId: id });
   }
 
-  if (notFound) return <div style={{ padding: '2rem' }}>Retro not found.</div>;
-  if (!session) return <div style={{ padding: '2rem' }}>Loading...</div>;
+  if (notFound) return <div className="state-message">Retro not found.</div>;
+  if (!session) return <div className="state-message">Loading…</div>;
 
   return (
-    <div style={{ padding: '1.5rem' }}>
-      <h1>{session.title}</h1>
-      <ParticipantsBar participants={participants} />
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+    <div className="board">
+      <header className="board-header">
+        <span className="board-title">{session.title}</span>
+        <ParticipantsBar participants={participants} />
+      </header>
+      <div className="board-columns">
         {COLUMNS.map((col) => (
           <Column
             key={col}

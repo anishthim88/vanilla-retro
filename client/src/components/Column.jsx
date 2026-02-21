@@ -17,30 +17,36 @@ export default function Column({ name, cards, currentUser, onAddCard, onDeleteCa
   }
 
   return (
-    <div style={{ flex: 1, minWidth: '260px' }}>
-      <h2>{COLUMN_LABELS[name]} ({cards.length})</h2>
-      {cards.map((card) => (
-        <Card
-          key={card.id}
-          card={card}
-          isOwn={card.author === currentUser}
-          onDelete={() => onDeleteCard(card.id)}
-        />
-      ))}
+    <div className="column">
+      <div className="column-header">
+        <h2>{COLUMN_LABELS[name]}</h2>
+        <span className="column-count">{cards.length}</span>
+      </div>
+      <div className="column-cards">
+        {cards.map((card) => (
+          <Card
+            key={card.id}
+            card={card}
+            isOwn={card.author === currentUser}
+            onDelete={() => onDeleteCard(card.id)}
+          />
+        ))}
+      </div>
       {adding ? (
-        <form onSubmit={handleSubmit}>
+        <form className="add-card-form" onSubmit={handleSubmit}>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="What's on your mind?"
             autoFocus
-            style={{ display: 'block', width: '100%', marginBottom: '0.5rem' }}
           />
-          <button type="submit">Add</button>
-          <button type="button" onClick={() => setAdding(false)} style={{ marginLeft: '0.5rem' }}>Cancel</button>
+          <div className="add-card-actions">
+            <button type="submit" className="btn-primary">Add</button>
+            <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
+          </div>
         </form>
       ) : (
-        <button onClick={() => setAdding(true)}>+ Add card</button>
+        <button className="btn-ghost" onClick={() => setAdding(true)}>+ Add card</button>
       )}
     </div>
   );

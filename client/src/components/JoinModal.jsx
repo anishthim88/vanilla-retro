@@ -9,9 +9,10 @@ export default function JoinModal({ onJoin }) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ background: '#fff', padding: '2rem', borderRadius: '8px', minWidth: '320px' }}>
+    <div className="modal-overlay">
+      <div className="modal-panel">
         <h2>Join the Retro</h2>
+        <p className="modal-subtitle">Enter your name to continue</p>
         <form onSubmit={handleSubmit}>
           <input
             type="text"
@@ -19,9 +20,8 @@ export default function JoinModal({ onJoin }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
-            style={{ display: 'block', width: '100%', marginBottom: '1rem', padding: '0.5rem' }}
           />
-          <button type="submit" disabled={!name.trim()}>Join</button>
+          <button type="submit" className="btn-primary" disabled={!name.trim()}>Join</button>
         </form>
       </div>
     </div>

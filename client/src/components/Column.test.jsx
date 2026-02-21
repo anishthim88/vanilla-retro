@@ -9,7 +9,8 @@ const cards = [
 
 test('renders column heading with card count', () => {
   render(<Column name="mad" cards={cards} currentUser="Alice" onAddCard={() => {}} onDeleteCard={() => {}} />);
-  expect(screen.getByRole('heading', { name: /Mad.*2/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Mad/ })).toBeInTheDocument();
+  expect(screen.getByText('2')).toBeInTheDocument();
 });
 
 test('renders all cards', () => {
