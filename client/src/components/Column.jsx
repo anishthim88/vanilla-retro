@@ -3,11 +3,11 @@ import Card from './Card';
 import { COLUMN_CONFIG } from '../lib/retro';
 
 export default function Column({ name, cards, currentUser, onAddCard, onDeleteCard }) {
-  const config = COLUMN_CONFIG[name];
-  if (!config) return null;
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
   const [owner, setOwner] = useState('');
+  const config = COLUMN_CONFIG[name];
+  if (!config) return null;
 
   function handleSubmit(e) {
     e.preventDefault();
