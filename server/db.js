@@ -3,6 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 
 function createDb(dbPath) {
   const db = new Database(dbPath);
+  db.pragma('foreign_keys = ON');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS sessions (
@@ -44,6 +45,10 @@ function createDb(dbPath) {
         'INSERT INTO cards (id, session_id, column, author, content, created_at) VALUES (?, ?, ?, ?, ?, ?)'
       ).run(id, sessionId, column, author, content, created_at);
       return { id, session_id: sessionId, column, author, content, created_at };
+    },
+
+    getCard(id) {
+      return db.prepare('SELECT * FROM cards WHERE id = ?').get(id);
     },
 
     deleteCard(id) {

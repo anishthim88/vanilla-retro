@@ -29,13 +29,16 @@ export default function Board() {
   useEffect(() => {
     if (!name) return;
     socket.emit('join_room', { sessionId: id, name });
-    socket.on('card_added', (card) => setCards((prev) => [...prev, card]));
-    socket.on('card_deleted', ({ cardId }) => setCards((prev) => prev.filter((c) => c.id !== cardId)));
-    socket.on('participants_updated', (list) => setParticipants(list));
+    const onCardAdded = (card) => setCards((prev) => [...prev, card]);
+    const onCardDeleted = ({ cardId }) => setCards((prev) => prev.filter((c) => c.id !== cardId));
+    const onParticipantsUpdated = (list) => setParticipants(list);
+    socket.on('card_added', onCardAdded);
+    socket.on('card_deleted', onCardDeleted);
+    socket.on('participants_updated', onParticipantsUpdated);
     return () => {
-      socket.off('card_added');
-      socket.off('card_deleted');
-      socket.off('participants_updated');
+      socket.off('card_added', onCardAdded);
+      socket.off('card_deleted', onCardDeleted);
+      socket.off('participants_updated', onParticipantsUpdated);
     };
   }, [id, name]);
 

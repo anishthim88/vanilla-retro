@@ -17,11 +17,16 @@ function createHandlerFactory() {
     });
 
     socket.on('card_add', ({ sessionId, column, content, author }) => {
+      if (!['mad', 'sad', 'glad'].includes(column)) return;
+      if (!content || !author) return;
       const card = db.createCard({ sessionId, column, author, content });
       io.to(sessionId).emit('card_added', card);
     });
 
     socket.on('card_delete', ({ cardId, sessionId }) => {
+      const participantName = rooms.get(sessionId)?.get(socket.id);
+      const card = db.getCard(cardId);
+      if (!card || card.author !== participantName) return;
       db.deleteCard(cardId);
       io.to(sessionId).emit('card_deleted', { cardId });
     });

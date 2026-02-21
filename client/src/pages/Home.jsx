@@ -9,14 +9,18 @@ export default function Home() {
   async function handleCreate(e) {
     e.preventDefault();
     setLoading(true);
-    const body = title.trim() ? { title: title.trim() } : {};
-    const res = await fetch('/api/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const session = await res.json();
-    navigate(`/board/${session.id}`);
+    try {
+      const body = title.trim() ? { title: title.trim() } : {};
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const session = await res.json();
+      navigate(`/board/${session.id}`);
+    } catch {
+      setLoading(false);
+    }
   }
 
   return (
