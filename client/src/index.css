@@ -242,6 +242,17 @@ textarea { resize: vertical; min-height: 80px; }
   flex-shrink: 0;
 }
 
+.owner-tag {
+  display: inline-flex;
+  align-items: center;
+  background: #ede9fe;
+  color: var(--color-accent);
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 /* ── JoinModal ───────────────────────────────────────── */
 .modal-overlay {
   position: fixed;

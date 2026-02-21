@@ -5,7 +5,7 @@ import JoinModal from '../components/JoinModal';
 import Column from '../components/Column';
 import ParticipantsBar from '../components/ParticipantsBar';
 
-const COLUMNS = ['mad', 'sad', 'glad'];
+const COLUMNS = ['mad', 'sad', 'glad', 'action'];
 
 export default function Board() {
   const { id } = useParams();
@@ -48,8 +48,8 @@ export default function Board() {
     setShowModal(false);
   }
 
-  function handleAddCard(column, content) {
-    socket.emit('card_add', { sessionId: id, column, content, author: name });
+  function handleAddCard(column, content, owner) {
+    socket.emit('card_add', { sessionId: id, column, content, author: name, owner: owner || undefined });
   }
 
   function handleDeleteCard(cardId) {
@@ -72,7 +72,7 @@ export default function Board() {
             name={col}
             cards={cards.filter((c) => c.column === col)}
             currentUser={name}
-            onAddCard={(content) => handleAddCard(col, content)}
+            onAddCard={(content, owner) => handleAddCard(col, content, owner)}
             onDeleteCard={handleDeleteCard}
           />
         ))}

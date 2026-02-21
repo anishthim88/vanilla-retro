@@ -21,3 +21,9 @@ test('shows delete button when isOwn is true and calls onDelete', async () => {
   await userEvent.click(screen.getByRole('button', { name: /delete/i }));
   expect(onDelete).toHaveBeenCalledOnce();
 });
+
+test('renders owner tag when card has owner', () => {
+  const cardWithOwner = { ...card, owner: 'Bob' };
+  render(<Card card={cardWithOwner} isOwn={false} onDelete={() => {}} />);
+  expect(screen.getByText('Bob')).toBeInTheDocument();
+});
