@@ -50,3 +50,15 @@ test('deleteCard removes card and returns true', () => {
 test('deleteCard returns false for nonexistent id', () => {
   expect(db.deleteCard('nope')).toBe(false);
 });
+
+test('createCard stores owner and returns it', () => {
+  const { id: sessionId } = db.createSession('Sprint');
+  const card = db.createCard({ sessionId, column: 'action', author: 'Alice', content: 'Fix CI', owner: 'Bob' });
+  expect(card.owner).toBe('Bob');
+});
+
+test('createCard without owner returns null owner', () => {
+  const { id: sessionId } = db.createSession('Sprint');
+  const card = db.createCard({ sessionId, column: 'mad', author: 'Alice', content: 'Too many meetings' });
+  expect(card.owner).toBeNull();
+});
