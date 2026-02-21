@@ -1,0 +1,78 @@
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import socket from '../socket';
+import JoinModal from '../components/JoinModal';
+import Column from '../components/Column';
+import ParticipantsBar from '../components/ParticipantsBar';
+
+const COLUMNS = ['mad', 'sad', 'glad'];
+
+export default function Board() {
+  const { id } = useParams();
+  const [session, setSession] = useState(null);
+  const [cards, setCards] = useState([]);
+  const [participants, setParticipants] = useState([]);
+  const [notFound, setNotFound] = useState(false);
+  const [name, setName] = useState(() => sessionStorage.getItem('retro_name') || '');
+  const [showModal, setShowModal] = useState(!sessionStorage.getItem('retro_name'));
+
+  useEffect(() => {
+    fetch(`/api/sessions/${id}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.error) { setNotFound(true); return; }
+        setSession(data.session);
+        setCards(data.cards);
+      });
+  }, [id]);
+
+  useEffect(() => {
+    if (!name) return;
+    socket.emit('join_room', { sessionId: id, name });
+    socket.on('card_added', (card) => setCards((prev) => [...prev, card]));
+    socket.on('card_deleted', ({ cardId }) => setCards((prev) => prev.filter((c) => c.id !== cardId)));
+    socket.on('participants_updated', (list) => setParticipants(list));
+    return () => {
+      socket.off('card_added');
+      socket.off('card_deleted');
+      socket.off('participants_updated');
+    };
+  }, [id, name]);
+
+  function handleJoin(enteredName) {
+    sessionStorage.setItem('retro_name', enteredName);
+    setName(enteredName);
+    setShowModal(false);
+  }
+
+  function handleAddCard(column, content) {
+    socket.emit('card_add', { sessionId: id, column, content, author: name });
+  }
+
+  function handleDeleteCard(cardId) {
+    socket.emit('card_delete', { cardId, sessionId: id });
+  }
+
+  if (notFound) return <div style={{ padding: '2rem' }}>Retro not found.</div>;
+  if (!session) return <div style={{ padding: '2rem' }}>Loading...</div>;
+
+  return (
+    <div style={{ padding: '1.5rem' }}>
+      <h1>{session.title}</h1>
+      <ParticipantsBar participants={participants} />
+      <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+        {COLUMNS.map((col) => (
+          <Column
+            key={col}
+            name={col}
+            cards={cards.filter((c) => c.column === col)}
+            currentUser={name}
+            onAddCard={(content) => handleAddCard(col, content)}
+            onDeleteCard={handleDeleteCard}
+          />
+        ))}
+      </div>
+      {showModal && <JoinModal onJoin={handleJoin} />}
+    </div>
+  );
+}
