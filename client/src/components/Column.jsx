@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import Card from './Card';
 
-const COLUMN_LABELS = { mad: '😤 Mad', sad: '😢 Sad', glad: '😊 Glad' };
+const COLUMN_LABELS = { mad: '😤 Mad', sad: '😢 Sad', glad: '😊 Glad', action: '✅ Action Items' };
 
 export default function Column({ name, cards, currentUser, onAddCard, onDeleteCard }) {
   const [text, setText] = useState('');
+  const [owner, setOwner] = useState('');
   const [adding, setAdding] = useState(false);
 
   function handleSubmit(e) {
     e.preventDefault();
     if (text.trim()) {
-      onAddCard(text.trim());
+      onAddCard(text.trim(), owner.trim());
       setText('');
+      setOwner('');
       setAdding(false);
     }
   }
@@ -40,6 +42,14 @@ export default function Column({ name, cards, currentUser, onAddCard, onDeleteCa
             placeholder="What's on your mind?"
             autoFocus
           />
+          {name === 'action' && (
+            <input
+              type="text"
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              placeholder="Owner (optional)"
+            />
+          )}
           <div className="add-card-actions">
             <button type="submit" className="btn-primary">Add</button>
             <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
