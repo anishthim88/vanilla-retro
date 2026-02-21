@@ -52,7 +52,7 @@ export default function Column({ name, cards, currentUser, onAddCard, onDeleteCa
           )}
           <div className="add-card-actions">
             <button type="submit" className="btn-primary">Add</button>
-            <button type="button" className="btn-ghost" onClick={() => setAdding(false)}>Cancel</button>
+            <button type="button" className="btn-ghost" onClick={() => { setText(''); setOwner(''); setAdding(false); }}>Cancel</button>
           </div>
         </form>
       ) : (
