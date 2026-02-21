@@ -56,27 +56,54 @@ export default function Board() {
     socket.emit('card_delete', { cardId, sessionId: id });
   }
 
-  if (notFound) return <div className="state-message">Retro not found.</div>;
-  if (!session) return <div className="state-message">Loading…</div>;
+  if (notFound) return (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <p className="text-muted-foreground">Retro not found.</p>
+    </div>
+  );
+
+  if (!session) return (
+    <div className="flex min-h-screen items-center justify-center bg-background">
+      <p className="text-muted-foreground">Loading…</p>
+    </div>
+  );
 
   return (
-    <div className="board">
-      <header className="board-header">
-        <span className="board-title">{session.title}</span>
-        <ParticipantsBar participants={participants} />
+    <div className="relative flex min-h-screen flex-col bg-background">
+      {/* Background */}
+      <div
+        className="fixed inset-0 pointer-events-none"
+        style={{ background: 'linear-gradient(135deg, hsl(350 89% 60% / 0.04) 0%, hsl(245 72% 59% / 0.05) 35%, hsl(199 89% 48% / 0.04) 65%, hsl(152 76% 44% / 0.04) 100%)' }}
+      />
+      <div className="fixed inset-0 bg-dot-pattern opacity-20 pointer-events-none" />
+
+      {/* Navbar */}
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-card/70 shadow-navbar backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
+          <div className="flex items-center gap-3">
+            <div aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary text-sm">📋</div>
+            <span className="text-base font-bold text-foreground tracking-tight">{session.title}</span>
+          </div>
+          <ParticipantsBar participants={participants} />
+        </div>
       </header>
-      <div className="board-columns">
-        {COLUMNS.map((col) => (
-          <Column
-            key={col}
-            name={col}
-            cards={cards.filter((c) => c.column === col)}
-            currentUser={name}
-            onAddCard={(content, owner) => handleAddCard(col, content, owner)}
-            onDeleteCard={handleDeleteCard}
-          />
-        ))}
-      </div>
+
+      {/* Board columns */}
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 p-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {COLUMNS.map((col) => (
+            <Column
+              key={col}
+              name={col}
+              cards={cards.filter((c) => c.column === col)}
+              currentUser={name}
+              onAddCard={(content, owner) => handleAddCard(col, content, owner)}
+              onDeleteCard={handleDeleteCard}
+            />
+          ))}
+        </div>
+      </main>
+
       {showModal && <JoinModal onJoin={handleJoin} />}
     </div>
   );
