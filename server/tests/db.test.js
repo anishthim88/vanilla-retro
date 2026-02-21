@@ -29,6 +29,7 @@ test('createCard returns card with all fields', () => {
   expect(card.column).toBe('mad');
   expect(card.author).toBe('Alice');
   expect(card.content).toBe('Too many meetings');
+  expect(card.owner).toBeNull();
 });
 
 test('getCards returns cards for session in insertion order', () => {
