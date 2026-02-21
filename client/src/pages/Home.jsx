@@ -4,10 +4,12 @@ import { useNavigate } from 'react-router-dom';
 export default function Home() {
   const [title, setTitle] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
 
   async function handleCreate(e) {
     e.preventDefault();
+    setError(null);
     setLoading(true);
     try {
       const body = title.trim() ? { title: title.trim() } : {};
@@ -16,9 +18,11 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      if (res.ok === false) throw new Error('Failed to create session');
       const session = await res.json();
       navigate(`/board/${session.id}`);
     } catch {
+      setError('Could not create session. Please try again.');
       setLoading(false);
     }
   }
@@ -43,7 +47,9 @@ export default function Home() {
             </p>
           </div>
           <form onSubmit={handleCreate} className="space-y-3">
+            <label htmlFor="retro-title" className="sr-only">Retro title</label>
             <input
+              id="retro-title"
               type="text"
               placeholder="Retro title (optional)"
               value={title}
@@ -59,6 +65,7 @@ export default function Home() {
                 <>Start a Retro <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span></>
               )}
             </button>
+            {error && <p role="alert" className="mt-2 text-sm text-destructive text-center">{error}</p>}
           </form>
         </div>
       </div>
