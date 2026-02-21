@@ -4,7 +4,7 @@ import JoinModal from './JoinModal';
 
 test('renders name input and join button', () => {
   render(<JoinModal onJoin={() => {}} />);
-  expect(screen.getByPlaceholderText('Your name')).toBeInTheDocument();
+  expect(screen.getByLabelText('Your name')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /join/i })).toBeInTheDocument();
 });
 
@@ -16,7 +16,7 @@ test('join button is disabled when name is empty', () => {
 test('calls onJoin with trimmed name on submit', async () => {
   const onJoin = vi.fn();
   render(<JoinModal onJoin={onJoin} />);
-  await userEvent.type(screen.getByPlaceholderText('Your name'), '  Alice  ');
+  await userEvent.type(screen.getByLabelText('Your name'), '  Alice  ');
   await userEvent.click(screen.getByRole('button', { name: /join/i }));
   expect(onJoin).toHaveBeenCalledWith('Alice');
 });

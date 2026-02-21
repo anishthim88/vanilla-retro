@@ -66,5 +66,5 @@ test('shows JoinModal when no name in sessionStorage', async () => {
   sessionStorage.clear();
   renderBoard();
   await waitFor(() => expect(screen.getByText('Sprint 10')).toBeInTheDocument());
-  expect(screen.getByText(/join the retro/i)).toBeInTheDocument();
+  expect(screen.getByText(/what.s your name/i)).toBeInTheDocument();
 });
