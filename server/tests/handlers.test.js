@@ -84,5 +84,9 @@ test('card_add with non-action column ignores owner', () => {
   socket.trigger('join_room', { sessionId, name: 'Alice' });
   io.to.mockClear();
   socket.trigger('card_add', { sessionId, column: 'mad', content: 'Ugh', author: 'Alice', owner: 'Bob' });
+  expect(io.roomEmit).toHaveBeenCalledWith(
+    'card_added',
+    expect.objectContaining({ owner: null })
+  );
   expect(db.getCards(sessionId)[0].owner).toBeNull();
 });
