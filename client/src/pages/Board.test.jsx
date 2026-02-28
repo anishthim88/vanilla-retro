@@ -68,3 +68,9 @@ test('shows JoinModal when no name in sessionStorage', async () => {
   await waitFor(() => expect(screen.getByText('Sprint 10')).toBeInTheDocument());
   expect(screen.getByText(/what.s your name/i)).toBeInTheDocument();
 });
+
+test('renders Wrap up retro button after board loads', async () => {
+  renderBoard();
+  await waitFor(() => expect(screen.getByText('Sprint 10')).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: /wrap up retro/i })).toBeInTheDocument();
+});

@@ -4,6 +4,7 @@ import socket from '../socket';
 import JoinModal from '../components/JoinModal';
 import Column from '../components/Column';
 import ParticipantsBar from '../components/ParticipantsBar';
+import AnalysisPanel from '../components/AnalysisPanel';
 
 const COLUMNS = ['mad', 'sad', 'glad', 'action'];
 
@@ -15,6 +16,8 @@ export default function Board() {
   const [notFound, setNotFound] = useState(false);
   const [name, setName] = useState(() => sessionStorage.getItem('retro_name') || '');
   const [showModal, setShowModal] = useState(!sessionStorage.getItem('retro_name'));
+  const [analysisState, setAnalysisState] = useState('idle');
+  const [analysisText, setAnalysisText] = useState('');
 
   useEffect(() => {
     fetch(`/api/sessions/${id}`)
@@ -32,13 +35,22 @@ export default function Board() {
     const onCardAdded = (card) => setCards((prev) => [...prev, card]);
     const onCardDeleted = ({ cardId }) => setCards((prev) => prev.filter((c) => c.id !== cardId));
     const onParticipantsUpdated = (list) => setParticipants(list);
+    const onAnalysisToken = ({ text }) => {
+      setAnalysisState('streaming');
+      setAnalysisText((prev) => prev + text);
+    };
+    const onAnalysisDone = () => setAnalysisState('done');
     socket.on('card_added', onCardAdded);
     socket.on('card_deleted', onCardDeleted);
     socket.on('participants_updated', onParticipantsUpdated);
+    socket.on('analysis_token', onAnalysisToken);
+    socket.on('analysis_done', onAnalysisDone);
     return () => {
       socket.off('card_added', onCardAdded);
       socket.off('card_deleted', onCardDeleted);
       socket.off('participants_updated', onParticipantsUpdated);
+      socket.off('analysis_token', onAnalysisToken);
+      socket.off('analysis_done', onAnalysisDone);
     };
   }, [id, name]);
 
@@ -54,6 +66,12 @@ export default function Board() {
 
   function handleDeleteCard(cardId) {
     socket.emit('card_delete', { cardId, sessionId: id });
+  }
+
+  async function handleWrapUp() {
+    setAnalysisState('loading');
+    setAnalysisText('');
+    await fetch(`/api/sessions/${id}/analyse`, { method: 'POST' });
   }
 
   if (notFound) return (
@@ -84,7 +102,16 @@ export default function Board() {
             <div aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg gradient-primary text-sm">📋</div>
             <span className="text-base font-bold text-foreground tracking-tight">{session.title}</span>
           </div>
-          <ParticipantsBar participants={participants} />
+          <div className="flex items-center gap-4">
+            <ParticipantsBar participants={participants} />
+            <button
+              onClick={handleWrapUp}
+              disabled={analysisState !== 'idle'}
+              className="rounded-xl gradient-primary px-4 py-2 text-xs font-semibold text-primary-foreground press-scale shadow-glow-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {analysisState === 'loading' ? 'Analysing…' : '✨ Wrap up retro'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -105,6 +132,14 @@ export default function Board() {
       </main>
 
       {showModal && <JoinModal onJoin={handleJoin} />}
+
+      {analysisState !== 'idle' && (
+        <AnalysisPanel
+          state={analysisState}
+          text={analysisText}
+          onClose={() => { setAnalysisState('idle'); setAnalysisText(''); }}
+        />
+      )}
     </div>
   );
 }
