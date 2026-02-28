@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Board from './Board';
+import socket from '../socket';
 
 vi.mock('../socket', () => ({
   default: {
@@ -30,6 +32,9 @@ beforeEach(() => {
     json: vi.fn().mockResolvedValue({ session: mockSession, cards: mockCards }),
   });
   sessionStorage.setItem('retro_name', 'Alice');
+  socket.on.mockClear();
+  socket.off.mockClear();
+  socket.emit.mockClear();
 });
 
 afterEach(() => {
@@ -73,4 +78,56 @@ test('renders Wrap up retro button after board loads', async () => {
   renderBoard();
   await waitFor(() => expect(screen.getByText('Sprint 10')).toBeInTheDocument());
   expect(screen.getByRole('button', { name: /wrap up retro/i })).toBeInTheDocument();
+});
+
+test('shows AnalysisPanel in streaming state when analysis_token socket event fires', async () => {
+  renderBoard();
+  await waitFor(() => screen.getByText('Sprint 10'));
+
+  // Find the registered analysis_token handler
+  const tokenHandlerCall = socket.on.mock.calls.find(([event]) => event === 'analysis_token');
+  expect(tokenHandlerCall).toBeDefined();
+  const tokenHandler = tokenHandlerCall[1];
+
+  await act(async () => tokenHandler({ text: 'Themes:\n' }));
+
+  expect(screen.getByText(/Themes/i)).toBeInTheDocument();
+});
+
+test('shows done state with action buttons when analysis_done socket event fires', async () => {
+  renderBoard();
+  await waitFor(() => screen.getByText('Sprint 10'));
+
+  // First trigger streaming
+  const tokenHandlerCall = socket.on.mock.calls.find(([event]) => event === 'analysis_token');
+  const tokenHandler = tokenHandlerCall[1];
+  await act(async () => tokenHandler({ text: 'Some analysis text.' }));
+
+  // Then trigger done
+  const doneHandlerCall = socket.on.mock.calls.find(([event]) => event === 'analysis_done');
+  const doneHandler = doneHandlerCall[1];
+  await act(async () => doneHandler());
+
+  expect(screen.getByRole('button', { name: /copy summary/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /back to board/i })).toBeInTheDocument();
+});
+
+test('resets to idle state when wrap up POST fails', async () => {
+  // Override the global fetch to simulate a failure
+  const originalFetch = global.fetch;
+  global.fetch = vi.fn().mockImplementation((url) => {
+    if (url.includes('/analyse')) return Promise.reject(new Error('Network error'));
+    return originalFetch(url);
+  });
+
+  renderBoard();
+  await waitFor(() => screen.getByText('Sprint 10'));
+
+  const wrapUpButton = screen.getByRole('button', { name: /wrap up retro/i });
+  await userEvent.click(wrapUpButton);
+
+  // After fetch rejects, analysisState should return to idle (button re-enabled)
+  await waitFor(() => expect(screen.getByRole('button', { name: /wrap up retro/i })).not.toBeDisabled());
+
+  global.fetch = originalFetch;
 });

@@ -35,24 +35,29 @@ export default function Board() {
     const onCardAdded = (card) => setCards((prev) => [...prev, card]);
     const onCardDeleted = ({ cardId }) => setCards((prev) => prev.filter((c) => c.id !== cardId));
     const onParticipantsUpdated = (list) => setParticipants(list);
+    socket.on('card_added', onCardAdded);
+    socket.on('card_deleted', onCardDeleted);
+    socket.on('participants_updated', onParticipantsUpdated);
+    return () => {
+      socket.off('card_added', onCardAdded);
+      socket.off('card_deleted', onCardDeleted);
+      socket.off('participants_updated', onParticipantsUpdated);
+    };
+  }, [id, name]);
+
+  useEffect(() => {
     const onAnalysisToken = ({ text }) => {
       setAnalysisState('streaming');
       setAnalysisText((prev) => prev + text);
     };
     const onAnalysisDone = () => setAnalysisState('done');
-    socket.on('card_added', onCardAdded);
-    socket.on('card_deleted', onCardDeleted);
-    socket.on('participants_updated', onParticipantsUpdated);
     socket.on('analysis_token', onAnalysisToken);
     socket.on('analysis_done', onAnalysisDone);
     return () => {
-      socket.off('card_added', onCardAdded);
-      socket.off('card_deleted', onCardDeleted);
-      socket.off('participants_updated', onParticipantsUpdated);
       socket.off('analysis_token', onAnalysisToken);
       socket.off('analysis_done', onAnalysisDone);
     };
-  }, [id, name]);
+  }, [id]);
 
   function handleJoin(enteredName) {
     sessionStorage.setItem('retro_name', enteredName);
@@ -71,7 +76,20 @@ export default function Board() {
   async function handleWrapUp() {
     setAnalysisState('loading');
     setAnalysisText('');
-    await fetch(`/api/sessions/${id}/analyse`, { method: 'POST' });
+    try {
+      const res = await fetch(`/api/sessions/${id}/analyse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!res.ok) throw new Error('Server error');
+    } catch {
+      setAnalysisState('idle');
+    }
+  }
+
+  function handleCloseAnalysis() {
+    setAnalysisState('idle');
+    setAnalysisText('');
   }
 
   if (notFound) return (
@@ -109,7 +127,9 @@ export default function Board() {
               disabled={analysisState !== 'idle'}
               className="rounded-xl gradient-primary px-4 py-2 text-xs font-semibold text-primary-foreground press-scale shadow-glow-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {analysisState === 'loading' ? 'Analysing…' : '✨ Wrap up retro'}
+              {analysisState === 'loading' ? 'Analysing…' : (
+                <><span aria-hidden="true">✨</span>{' Wrap up retro'}</>
+              )}
             </button>
           </div>
         </div>
@@ -137,7 +157,7 @@ export default function Board() {
         <AnalysisPanel
           state={analysisState}
           text={analysisText}
-          onClose={() => { setAnalysisState('idle'); setAnalysisText(''); }}
+          onClose={handleCloseAnalysis}
         />
       )}
     </div>
