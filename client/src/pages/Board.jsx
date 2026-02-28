@@ -51,11 +51,14 @@ export default function Board() {
       setAnalysisText((prev) => prev + text);
     };
     const onAnalysisDone = () => setAnalysisState('done');
+    const onAnalysisError = () => setAnalysisState('error');
     socket.on('analysis_token', onAnalysisToken);
     socket.on('analysis_done', onAnalysisDone);
+    socket.on('analysis_error', onAnalysisError);
     return () => {
       socket.off('analysis_token', onAnalysisToken);
       socket.off('analysis_done', onAnalysisDone);
+      socket.off('analysis_error', onAnalysisError);
     };
   }, [id]);
 

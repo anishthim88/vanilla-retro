@@ -112,6 +112,29 @@ test('shows done state with action buttons when analysis_done socket event fires
   expect(screen.getByRole('button', { name: /back to board/i })).toBeInTheDocument();
 });
 
+test('resets to idle state when analysis_error socket event fires', async () => {
+  renderBoard();
+  await waitFor(() => screen.getByText('Sprint 10'));
+
+  // First trigger streaming
+  const tokenHandlerCall = socket.on.mock.calls.find(([event]) => event === 'analysis_token');
+  const tokenHandler = tokenHandlerCall[1];
+  await act(async () => tokenHandler({ text: 'Some text.' }));
+
+  // Then trigger error
+  const errorHandlerCall = socket.on.mock.calls.find(([event]) => event === 'analysis_error');
+  const errorHandler = errorHandlerCall[1];
+  await act(async () => errorHandler());
+
+  // Panel should show error message
+  await waitFor(() => expect(screen.getByText(/analysis failed/i)).toBeInTheDocument());
+
+  // Clicking dismiss should reset to idle (button re-enabled)
+  await userEvent.click(screen.getByRole('button', { name: /dismiss/i }));
+  await waitFor(() => expect(screen.queryByText(/analysis failed/i)).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: /wrap up retro/i })).not.toBeDisabled();
+});
+
 test('resets to idle state when wrap up POST fails', async () => {
   // Override the global fetch to simulate a failure
   const originalFetch = global.fetch;

@@ -45,6 +45,12 @@ test('clicking overlay in done state calls onClose', async () => {
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+test('shows error message and dismiss button in error state', () => {
+  render(<AnalysisPanel state="error" text="" onClose={() => {}} />);
+  expect(screen.getByText(/analysis failed/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
+});
+
 test('overlay does not dismiss panel during streaming state', () => {
   const onClose = vi.fn();
   const { container } = render(<AnalysisPanel state="streaming" text="Streaming..." onClose={onClose} />);

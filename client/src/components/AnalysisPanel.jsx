@@ -24,6 +24,18 @@ export default function AnalysisPanel({ state, text, onClose }) {
             </div>
           )}
 
+          {state === 'error' && (
+            <div className="space-y-4">
+              <p className="text-sm font-semibold text-destructive">Analysis failed. Please try again.</p>
+              <button
+                onClick={onClose}
+                className="rounded-xl border border-border/60 px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent transition-all press-scale"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {(state === 'streaming' || state === 'done') && (
             <>
               <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">

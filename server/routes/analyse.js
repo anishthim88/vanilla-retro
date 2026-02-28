@@ -41,14 +41,18 @@ Be specific and grounded in the actual cards. Do not invent issues not mentioned
 function createAnalyseRouter(db, io) {
   if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is not set');
   const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
+  const inFlight = new Set();
   const router = express.Router();
 
   router.post('/sessions/:id/analyse', async (req, res) => {
     const session = db.getSession(req.params.id);
     if (!session) return res.status(404).json({ error: 'Session not found' });
 
-    const cards = db.getCards(req.params.id);
     const sessionId = req.params.id;
+    if (inFlight.has(sessionId)) return res.status(409).json({ error: 'Analysis already in progress' });
+
+    inFlight.add(sessionId);
+    const cards = db.getCards(sessionId);
 
     res.json({ ok: true });
 
@@ -69,6 +73,8 @@ function createAnalyseRouter(db, io) {
     } catch (err) {
       console.error('[analyse] Groq streaming error:', err);
       io.to(sessionId).emit('analysis_error', { message: 'Analysis failed. Please try again.' });
+    } finally {
+      inFlight.delete(sessionId);
     }
   });
 

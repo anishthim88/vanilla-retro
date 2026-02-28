@@ -59,6 +59,47 @@ test('POST /api/sessions/:id/analyse returns 404 for unknown session', async () 
     .expect(404);
 });
 
+test('POST /api/sessions/:id/analyse returns 409 if analysis already in progress', async () => {
+  // Make Groq stream never complete (returns a pending async iterator)
+  let resolveStream;
+  const neverEndingStream = {
+    [Symbol.asyncIterator]: async function* () {
+      yield { choices: [{ delta: { content: 'In progress...' } }] };
+      await new Promise((resolve) => { resolveStream = resolve; });
+    },
+  };
+  Groq.mockImplementation(() => ({
+    chat: { completions: { create: jest.fn().mockResolvedValue(neverEndingStream) } },
+  }));
+
+  // Create a separate io for this test
+  const io2 = makeMockIo();
+  const app2 = createApp(':memory:');
+  const db2 = app2.db;
+  app2.use('/api', createAnalyseRouter(db2, io2));
+  const { id: sessionId } = db2.createSession('In Progress Sprint');
+
+  // Fire first request — use .then() so the HTTP request is actually sent,
+  // but capture the promise without awaiting so we don't block here.
+  const firstRequest = request(app2)
+    .post(`/api/sessions/${sessionId}/analyse`)
+    .then((r) => r);
+
+  // Wait for the first request to be received and for inFlight.add to run
+  await new Promise(resolve => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
+
+  // Fire second request — should get 409
+  const res = await request(app2)
+    .post(`/api/sessions/${sessionId}/analyse`)
+    .expect(409);
+  expect(res.body.error).toMatch(/already in progress/i);
+
+  // Clean up: resolve the stream so the first request can complete
+  if (resolveStream) resolveStream();
+  await firstRequest;
+});
+
 describe('when Groq fails', () => {
   beforeEach(() => {
     // Re-mock Groq with a failing implementation before creating the router,
