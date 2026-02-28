@@ -79,15 +79,12 @@ test('POST /api/sessions/:id/analyse returns 409 if analysis already in progress
   app2.use('/api', createAnalyseRouter(db2, io2));
   const { id: sessionId } = db2.createSession('In Progress Sprint');
 
-  // Fire first request — use .then() so the HTTP request is actually sent,
-  // but capture the promise without awaiting so we don't block here.
-  const firstRequest = request(app2)
+  // Await the first request's HTTP response — res.json({ ok: true }) fires
+  // synchronously in the route handler (after inFlight.add but before the async loop),
+  // so when supertest resolves here, inFlight.has(sessionId) is guaranteed true.
+  await request(app2)
     .post(`/api/sessions/${sessionId}/analyse`)
-    .then((r) => r);
-
-  // Wait for the first request to be received and for inFlight.add to run
-  await new Promise(resolve => setImmediate(resolve));
-  await new Promise(resolve => setImmediate(resolve));
+    .expect(200);
 
   // Fire second request — should get 409
   const res = await request(app2)
@@ -95,9 +92,8 @@ test('POST /api/sessions/:id/analyse returns 409 if analysis already in progress
     .expect(409);
   expect(res.body.error).toMatch(/already in progress/i);
 
-  // Clean up: resolve the stream so the first request can complete
+  // Resolve the never-ending stream so Jest can exit cleanly
   if (resolveStream) resolveStream();
-  await firstRequest;
 });
 
 describe('when Groq fails', () => {
