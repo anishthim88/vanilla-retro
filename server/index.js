@@ -13,6 +13,8 @@ const io = new Server(server, {
   cors: { origin: CLIENT_ORIGIN, methods: ['GET', 'POST'] },
 });
 
+// The analyse route needs `io` which only exists after the Socket.IO Server is created,
+// so it is registered here rather than inside createApp.
 app.use('/api', createAnalyseRouter(app.db, io));
 
 const handlerFactory = createHandlerFactory();

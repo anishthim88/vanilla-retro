@@ -39,6 +39,8 @@ Be specific and grounded in the actual cards. Do not invent issues not mentioned
 }
 
 function createAnalyseRouter(db, io) {
+  if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY is not set');
+  const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
   const router = express.Router();
 
   router.post('/sessions/:id/analyse', async (req, res) => {
@@ -50,7 +52,6 @@ function createAnalyseRouter(db, io) {
 
     res.json({ ok: true });
 
-    const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
     try {
       const stream = await client.chat.completions.create({
         model: 'llama-3.3-70b-versatile',
@@ -65,7 +66,8 @@ function createAnalyseRouter(db, io) {
       }
 
       io.to(sessionId).emit('analysis_done');
-    } catch (_err) {
+    } catch (err) {
+      console.error('[analyse] Groq streaming error:', err);
       io.to(sessionId).emit('analysis_error', { message: 'Analysis failed. Please try again.' });
     }
   });
