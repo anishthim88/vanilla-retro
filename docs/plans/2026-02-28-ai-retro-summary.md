@@ -2,15 +2,15 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Add a "Wrap up retro" button that streams a Claude-powered analysis (themes, what's working, summary) live to every participant in the room via Socket.IO.
+**Goal:** Add a "Wrap up retro" button that streams a Groq-powered analysis (themes, what's working, summary) live to every participant in the room via Socket.IO.
 
-**Architecture:** A new `POST /api/sessions/:id/analyse` Express route fetches the session's cards, sends them to Claude (`claude-sonnet-4-6`) with streaming enabled, and broadcasts each token to all connected clients via `io.to(sessionId).emit('analysis_token', { text })`. The client accumulates tokens in state and renders them live in an overlay panel. No DB changes required.
+**Architecture:** A new `POST /api/sessions/:id/analyse` Express route fetches the session's cards, sends them to Groq (`llama-3.3-70b-versatile`) with streaming enabled, and broadcasts each token to all connected clients via `io.to(sessionId).emit('analysis_token', { text })`. The client accumulates tokens in state and renders them live in an overlay panel. No DB changes required.
 
-**Tech Stack:** `@anthropic-ai/sdk` (server), existing Socket.IO infrastructure, React state + existing Tailwind design tokens
+**Tech Stack:** `groq-sdk` (server), existing Socket.IO infrastructure, React state + existing Tailwind design tokens
 
 ---
 
-### Task 1: Install Anthropic SDK and update env config
+### Task 1: Install Groq SDK and update env config
 
 **Files:**
 - Modify: `server/package.json` (add dep)
@@ -20,28 +20,28 @@
 
 ---
 
-**Step 1: Install the Anthropic SDK**
+**Step 1: Install the Groq SDK**
 
 ```bash
-cd /Users/anishtim/workspace/server && npm install @anthropic-ai/sdk
+cd /Users/anishtim/workspace/server && npm install groq-sdk
 ```
 
 Expected: package installed, no errors.
 
-**Step 2: Add ANTHROPIC_API_KEY to `.env.example`**
+**Step 2: Add GROQ_API_KEY to `.env.example`**
 
 Append to `/Users/anishtim/workspace/.env.example`:
 
 ```
-# Anthropic API key for AI retro summary (get from https://console.anthropic.com)
-ANTHROPIC_API_KEY=your_key_here
+# Groq API key for AI retro summary (get from https://console.groq.com)
+GROQ_API_KEY=your_key_here
 ```
 
 **Step 3: Commit**
 
 ```bash
 git -C /Users/anishtim/workspace add server/package.json server/package-lock.json .env.example
-git -C /Users/anishtim/workspace commit -m "build: install @anthropic-ai/sdk for AI retro summary"
+git -C /Users/anishtim/workspace commit -m "build: install groq-sdk for AI retro summary"
 ```
 
 ---
@@ -55,11 +55,19 @@ git -C /Users/anishtim/workspace commit -m "build: install @anthropic-ai/sdk for
 
 **Context:** The route needs both `db` and `io`. Since `io` is created in `server/index.js` (after `app`), the route is registered in `index.js` — not `app.js`. The existing sessions router pattern (`createSessionsRouter(db)`) is mirrored: `createAnalyseRouter(db, io)`.
 
-The Anthropic streaming API works like this:
+The Groq streaming API works like this:
 ```js
-const stream = client.messages.stream({ model, max_tokens, messages });
-stream.on('text', (text) => { /* called for each token */ });
-await stream.finalMessage(); // resolves when done
+const stream = await client.chat.completions.create({
+  model: 'llama-3.3-70b-versatile',
+  messages: [{ role: 'user', content: prompt }],
+  stream: true,
+  max_tokens: 1024,
+});
+for await (const chunk of stream) {
+  const text = chunk.choices[0]?.delta?.content || '';
+  if (text) io.to(sessionId).emit('analysis_token', { text });
+}
+io.to(sessionId).emit('analysis_done');
 ```
 
 ---
@@ -67,8 +75,8 @@ await stream.finalMessage(); // resolves when done
 **Step 1: Write the failing test at `server/tests/analyse.test.js`**
 
 ```js
-jest.mock('@anthropic-ai/sdk');
-const Anthropic = require('@anthropic-ai/sdk');
+jest.mock('groq-sdk');
+const Groq = require('groq-sdk');
 const request = require('supertest');
 const createApp = require('../app');
 const createDb = require('../db');
@@ -82,16 +90,15 @@ function makeMockIo() {
 let app, db, io;
 
 beforeEach(() => {
-  // Mock Anthropic to call 'text' cb synchronously then resolve finalMessage
+  // Mock Groq to return an async iterable stream with two chunks
   const mockStream = {
-    on: jest.fn(function (event, cb) {
-      if (event === 'text') { cb('Theme 1\n'); cb('Summary here.'); }
-      return this;
-    }),
-    finalMessage: jest.fn().mockResolvedValue({}),
+    [Symbol.asyncIterator]: async function* () {
+      yield { choices: [{ delta: { content: 'Theme 1\n' } }] };
+      yield { choices: [{ delta: { content: 'Summary here.' } }] };
+    },
   };
-  Anthropic.mockImplementation(() => ({
-    messages: { stream: jest.fn().mockReturnValue(mockStream) },
+  Groq.mockImplementation(() => ({
+    chat: { completions: { create: jest.fn().mockResolvedValue(mockStream) } },
   }));
 
   db = createDb(':memory:');
@@ -137,7 +144,7 @@ Expected: FAIL — `Cannot find module '../routes/analyse'`
 
 ```js
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
+const Groq = require('groq-sdk');
 
 function buildPrompt(cards) {
   const group = (col) =>
@@ -188,19 +195,20 @@ function createAnalyseRouter(db, io) {
 
     res.json({ ok: true });
 
-    const client = new Anthropic();
+    const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
     try {
-      const stream = client.messages.stream({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 1024,
+      const stream = await client.chat.completions.create({
+        model: 'llama-3.3-70b-versatile',
         messages: [{ role: 'user', content: buildPrompt(cards) }],
+        stream: true,
+        max_tokens: 1024,
       });
 
-      stream.on('text', (text) => {
-        io.to(sessionId).emit('analysis_token', { text });
-      });
+      for await (const chunk of stream) {
+        const text = chunk.choices[0]?.delta?.content || '';
+        if (text) io.to(sessionId).emit('analysis_token', { text });
+      }
 
-      await stream.finalMessage();
       io.to(sessionId).emit('analysis_done');
     } catch (_err) {
       io.to(sessionId).emit('analysis_error', { message: 'Analysis failed. Please try again.' });
@@ -276,7 +284,7 @@ Expected: all pass (existing 6 + new 2 = 8 tests).
 
 ```bash
 git -C /Users/anishtim/workspace add server/routes/analyse.js server/tests/analyse.test.js server/index.js
-git -C /Users/anishtim/workspace commit -m "feat: add POST /api/sessions/:id/analyse route with Claude streaming"
+git -C /Users/anishtim/workspace commit -m "feat: add POST /api/sessions/:id/analyse route with Groq streaming"
 ```
 
 ---
