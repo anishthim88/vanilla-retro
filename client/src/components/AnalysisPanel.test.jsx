@@ -5,6 +5,7 @@ import AnalysisPanel from './AnalysisPanel';
 test('shows shimmer and loading text in loading state', () => {
   render(<AnalysisPanel state="loading" text="" onClose={() => {}} />);
   expect(screen.getByText(/analysing your retro/i)).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 test('shows streamed text with cursor in streaming state', () => {
@@ -34,4 +35,20 @@ test('copy button writes text to clipboard', async () => {
   render(<AnalysisPanel state="done" text="Summary to copy." onClose={() => {}} />);
   await userEvent.click(screen.getByRole('button', { name: /copy summary/i }));
   expect(writeText).toHaveBeenCalledWith('Summary to copy.');
+});
+
+test('clicking overlay in done state calls onClose', async () => {
+  const onClose = vi.fn();
+  render(<AnalysisPanel state="done" text="Done." onClose={onClose} />);
+  // The overlay is the element with role="button" and aria-label="Close analysis panel"
+  await userEvent.click(screen.getByRole('button', { name: /close analysis panel/i }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+test('overlay does not dismiss panel during streaming state', () => {
+  const onClose = vi.fn();
+  const { container } = render(<AnalysisPanel state="streaming" text="Streaming..." onClose={onClose} />);
+  // In streaming state, the overlay div has no role, so it won't be keyboard-accessible
+  // Verify no close button exists on the backdrop
+  expect(screen.queryByRole('button', { name: /close analysis panel/i })).not.toBeInTheDocument();
 });

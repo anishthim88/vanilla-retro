@@ -1,6 +1,6 @@
 export default function AnalysisPanel({ state, text, onClose }) {
   function handleCopy() {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text).catch(() => {});
   }
 
   return (
@@ -8,6 +8,10 @@ export default function AnalysisPanel({ state, text, onClose }) {
       <div
         className="absolute inset-0 bg-foreground/20 backdrop-blur-sm"
         onClick={state === 'done' ? onClose : undefined}
+        role={state === 'done' ? 'button' : undefined}
+        tabIndex={state === 'done' ? 0 : undefined}
+        aria-label={state === 'done' ? 'Close analysis panel' : undefined}
+        onKeyDown={state === 'done' ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClose(); } : undefined}
       />
       <div className="relative z-10 w-full max-w-3xl animate-scale-in">
         <div className="rounded-2xl border border-border/50 bg-card/95 p-8 shadow-modal backdrop-blur-xl">
